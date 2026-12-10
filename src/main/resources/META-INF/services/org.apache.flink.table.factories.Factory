@@ -1,0 +1,2 @@
+com.ibm.flexdata.flinkflight.FlightSourceFactory
+com.ibm.flexdata.flinkflight.FlightSinkFactory

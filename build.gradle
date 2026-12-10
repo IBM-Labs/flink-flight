@@ -1,0 +1,77 @@
+//
+// Copyright IBM Corp. 2026
+// SPDX-License-Identifier: Apache-2.0
+//
+
+plugins {
+    id 'java'
+}
+
+group = 'com.ibm.flexdata'
+version = '0.1'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+ext {
+    flinkVersion    = '2.2.1'
+    log4jVersion    = '2.25.3'
+    junitVersion    = '5.14.1'
+    arrowVersion    = '18.3.0'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+
+    // Core Flink APIs provided by the runtime environment
+    compileOnly "org.apache.flink:flink-streaming-java:${flinkVersion}"
+    compileOnly "org.apache.flink:flink-table-common:${flinkVersion}"
+    compileOnly "org.apache.flink:flink-table-api-java-bridge:${flinkVersion}"
+
+    // Apache Arrow Flight
+    implementation "org.apache.arrow:flight-core:${arrowVersion}"
+    implementation "org.apache.arrow:flight-sql:${arrowVersion}"
+    implementation "org.apache.arrow:arrow-vector:${arrowVersion}"
+    implementation "org.apache.arrow:arrow-memory-netty:${arrowVersion}"
+
+    // Substrait protobuf bindings — used by FlightSourceFactory to parse query.substrait.json
+    implementation "io.substrait:protobuf:0.102.0"
+    implementation "com.google.protobuf:protobuf-java-util:4.30.2"
+
+    // Logging
+    runtimeOnly "org.apache.logging.log4j:log4j-slf4j-impl:${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:log4j-api:${log4jVersion}"
+    runtimeOnly "org.apache.logging.log4j:log4j-core:${log4jVersion}"
+
+    // Substrait protobuf bindings — used in tests to build Substrait plan fixtures
+    testImplementation "io.substrait:protobuf:0.102.0"
+    // Protobuf JSON support (transitive but pinned for clarity)
+    testImplementation "com.google.protobuf:protobuf-java-util:4.30.2"
+
+    // Test
+    testImplementation "org.junit.jupiter:junit-jupiter:${junitVersion}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    testImplementation "org.apache.flink:flink-runtime:${flinkVersion}"
+    testImplementation "org.apache.flink:flink-table-api-java-bridge:${flinkVersion}"
+    testImplementation "org.apache.flink:flink-table-runtime:${flinkVersion}"
+    testImplementation "org.apache.flink:flink-table-api-java:${flinkVersion}"
+    testImplementation "org.apache.flink:flink-clients:${flinkVersion}"
+    testImplementation "org.apache.flink:flink-table-planner-loader:${flinkVersion}"
+}
+
+test {
+    useJUnitPlatform()
+    // Fork a new JVM per test class to prevent Arrow/Netty allocator state
+    // from leaking between test classes (each class creates its own RootAllocator).
+    forkEvery = 1
+    jvmArgs '--add-opens', 'java.base/javax.security.auth=ALL-UNNAMED'
+    jvmArgs '--add-opens=java.base/java.nio=ALL-UNNAMED'
+    testLogging {
+        showStandardStreams = true
+    }
+}
